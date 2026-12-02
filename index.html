@@ -2237,11 +2237,7 @@
             if (scope === 'Combined') return t.who === 'Adlan' || t.who === 'Azfa';
             return t.who === scope;
           })
-          .sort((a, b) => {
-            const dateCmp = (b.date || '').localeCompare(a.date || '');
-            if (dateCmp !== 0) return dateCmp;
-            return inferCreatedAt(b, b.date || '') - inferCreatedAt(a, a.date || '');
-          });
+          .sort((a, b) => inferCreatedAt(b, b.date || '') - inferCreatedAt(a, a.date || ''));
       }
 
       function getMonthBills(monthKey, scope) {
