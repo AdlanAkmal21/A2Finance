@@ -1877,6 +1877,33 @@
         return `${monthStr}-${String(clamped).padStart(2, '0')}`;
       }
 
+      function inferCreatedAt(record, fallbackDateStr = '', fallbackIndex = 0) {
+        if (record && typeof record.createdAt === 'number' && Number.isFinite(record.createdAt) && record.createdAt > 0) {
+          return Math.round(record.createdAt);
+        }
+        if (record && typeof record.createdAt === 'string') {
+          const parsed = Date.parse(record.createdAt);
+          if (!Number.isNaN(parsed) && parsed > 0) return parsed;
+        }
+        const rawId = String((record && record.id) || '');
+        const matches = [...rawId.matchAll(/(?:^|-)(\d{13})(?=(?:-|$))/g)];
+        if (matches.length > 0) {
+          let ts = Number(matches[matches.length - 1][1]);
+          const tailMatch = rawId.match(/-\d{13}-(\d{1,4})$/);
+          if (tailMatch) {
+            ts += Number(tailMatch[1]);
+          }
+          if (Number.isFinite(ts) && ts > 0) return ts;
+        }
+        if (fallbackDateStr) {
+          const dateParsed = Date.parse(`${fallbackDateStr}T00:00:00`);
+          if (!Number.isNaN(dateParsed) && dateParsed > 0) {
+            return dateParsed - fallbackIndex;
+          }
+        }
+        return Date.now() - fallbackIndex;
+      }
+
       function fmtRM(num) {
         const val = Number(num) || 0;
         const rounded = Math.round(val * 100) / 100;
@@ -1926,27 +1953,29 @@
         // 2. Month-isolated bills (purge any legacy Combined/Shared entries)
         const bills = [];
         if (Array.isArray(raw.bills)) {
-          raw.bills.forEach(b => {
+          raw.bills.forEach((b, idx) => {
             if (!b || deletedSet.has(String(b.id))) return;
             if (b.owner !== 'Adlan' && b.owner !== 'Azfa') {
               cleanedCount++;
               return;
             }
             const bMonth = /^\d{4}-\d{2}$/.test(b.month || '') ? b.month : fallbackMonth;
+            const dueDay = Number(b.dueDay) || 1;
             bills.push({
               id: String(b.id || `bill-${Date.now()}-${Math.random()}`),
               month: bMonth,
               title: String(b.title || 'Bill'),
               amount: Number(b.amount) || 0,
-              dueDay: Number(b.dueDay) || 1,
+              dueDay,
               owner: b.owner,
               tenure: String(b.tenure || ''),
               paid: !!b.paid,
-              paidTxId: b.paid && b.paidTxId ? String(b.paidTxId) : null
+              paidTxId: b.paid && b.paidTxId ? String(b.paidTxId) : null,
+              createdAt: inferCreatedAt(b, buildBillDate(bMonth, dueDay), idx)
             });
           });
         } else if (Array.isArray(raw.commitments)) {
-          raw.commitments.forEach(c => {
+          raw.commitments.forEach((c, idx) => {
             if (!c || (c.owner !== 'Adlan' && c.owner !== 'Azfa')) {
               cleanedCount++;
               return;
@@ -1958,20 +1987,22 @@
             } else {
               targetMonths.add(fallbackMonth);
             }
-            targetMonths.forEach(mStr => {
+            targetMonths.forEach((mStr, mIdx) => {
               const billId = `${c.id}-${mStr}`;
               if (deletedSet.has(billId)) return;
+              const dueDay = Number(c.dueDay) || 1;
               bills.push({
                 id: billId,
                 legacyId: String(c.id),
                 month: mStr,
                 title: String(c.title || 'Bill'),
                 amount: Number(c.amount) || 0,
-                dueDay: Number(c.dueDay) || 1,
+                dueDay,
                 owner: c.owner,
                 tenure: String(c.tenure || ''),
                 paid: paidMonths.includes(mStr),
-                paidTxId: null
+                paidTxId: null,
+                createdAt: inferCreatedAt(c, buildBillDate(mStr, dueDay), idx + mIdx)
               });
             });
           });
@@ -1982,7 +2013,7 @@
         const transactions = [];
         const claimedBillIds = new Set();
 
-        rawTxs.forEach(t => {
+        rawTxs.forEach((t, idx) => {
           if (!t || deletedSet.has(String(t.id))) return;
           if (t.who !== 'Adlan' && t.who !== 'Azfa') {
             cleanedCount++;
@@ -1992,6 +2023,7 @@
             ? t.month
             : ((t.date || '').slice(0, 7) || fallbackMonth);
           const txDate = t.date || `${txMonth}-01`;
+          const txCreatedAt = inferCreatedAt(t, txDate, idx);
 
           let matchedBill = null;
           if (t.linkedBillId) {
@@ -2028,7 +2060,8 @@
               who: matchedBill.owner,
               category: t.category || 'Bills & Utilities',
               date: txDate,
-              month: matchedBill.month
+              month: matchedBill.month,
+              createdAt: txCreatedAt
             });
             return;
           }
@@ -2041,7 +2074,8 @@
             who: t.who,
             category: String(t.category || 'Other'),
             date: txDate,
-            month: txMonth
+            month: txMonth,
+            createdAt: txCreatedAt
           });
         });
 
@@ -2052,7 +2086,7 @@
         // 4. Month-isolated Balance Sheet items (purge any legacy Combined/Shared items)
         const balanceSheetItems = [];
         if (Array.isArray(raw.balanceSheetItems)) {
-          raw.balanceSheetItems.forEach(item => {
+          raw.balanceSheetItems.forEach((item, idx) => {
             if (!item || deletedSet.has(String(item.id))) return;
             if (item.scope !== 'Adlan' && item.scope !== 'Azfa') {
               cleanedCount++;
@@ -2066,7 +2100,8 @@
               type: item.type === 'liability' ? 'liability' : 'asset',
               name: String(item.name || 'Item'),
               category: String(item.category || 'Other'),
-              amount: Number(item.amount) || 0
+              amount: Number(item.amount) || 0,
+              createdAt: inferCreatedAt(item, `${iMonth}-01`, idx)
             });
           });
         }
@@ -2202,7 +2237,11 @@
             if (scope === 'Combined') return t.who === 'Adlan' || t.who === 'Azfa';
             return t.who === scope;
           })
-          .sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id).localeCompare(String(a.id)));
+          .sort((a, b) => {
+            const dateCmp = (b.date || '').localeCompare(a.date || '');
+            if (dateCmp !== 0) return dateCmp;
+            return inferCreatedAt(b, b.date || '') - inferCreatedAt(a, a.date || '');
+          });
       }
 
       function getMonthBills(monthKey, scope) {
@@ -2761,11 +2800,16 @@
           const res = await fetch(`${apiUrl}?t=${Date.now()}`, { headers, cache: 'no-store' });
           let remoteData = null;
 
+          let remoteMissingCreatedAt = false;
           if (res.status === 200) {
             const json = await res.json();
             vaultSha = json.sha;
             const decoded = decodeUTF8Base64(json.content || '');
-            remoteData = normalizeAndReconcileState(JSON.parse(decoded), prefs.selectedMonth).state;
+            const parsedRemote = JSON.parse(decoded);
+            remoteMissingCreatedAt =
+              (Array.isArray(parsedRemote.transactions) && parsedRemote.transactions.some(t => t && typeof t.createdAt !== 'number')) ||
+              (Array.isArray(parsedRemote.bills) && parsedRemote.bills.some(b => b && typeof b.createdAt !== 'number'));
+            remoteData = normalizeAndReconcileState(parsedRemote, prefs.selectedMonth).state;
           } else if (res.status === 404) {
             vaultSha = null;
           } else {
@@ -2783,7 +2827,16 @@
                 state = remoteData;
                 saveLocalSnapshot();
                 renderAll();
-              } else if ((state.updatedAt || 0) > (remoteData.updatedAt || 0)) {
+                if (remoteMissingCreatedAt) {
+                  state.updatedAt = Date.now();
+                  saveLocalSnapshot();
+                  pushAfterPull = true;
+                }
+              } else if ((state.updatedAt || 0) > (remoteData.updatedAt || 0) || remoteMissingCreatedAt) {
+                if (remoteMissingCreatedAt) {
+                  state.updatedAt = Math.max(state.updatedAt || 0, Date.now());
+                  saveLocalSnapshot();
+                }
                 pushAfterPull = true;
               }
             }
@@ -3059,16 +3112,18 @@
         const pickedDate = document.getElementById('tx-date').value || getDefaultDateForMonth(prefs.selectedMonth);
         const derivedMonth = pickedDate.slice(0, 7);
 
+        const now = Date.now();
         const entry = {
           ...(existing || {}),
-          id: id || `tx-${Date.now()}`,
+          id: id || `tx-${now}`,
           type: currentTxType,
           title: document.getElementById('tx-title').value.trim(),
           amount: parseFloat(document.getElementById('tx-amount').value) || 0,
           who: normalizePerson(document.getElementById('tx-who').value),
           category: document.getElementById('tx-cat').value,
           date: pickedDate,
-          month: derivedMonth
+          month: derivedMonth,
+          createdAt: existing ? inferCreatedAt(existing, pickedDate) : now
         };
 
         if (id) {
@@ -3156,7 +3211,8 @@
           commitStateChange(`Unpaid & reimbursed ${fmtRM(bill.amount)}`);
         } else {
           // PAY: Deduct exact RM amount once
-          const txId = `tx-bill-${bill.id}-${Date.now()}`;
+          const now = Date.now();
+          const txId = `tx-bill-${bill.id}-${now}`;
           bill.paid = true;
           bill.paidTxId = txId;
 
@@ -3177,7 +3233,8 @@
             who: normalizePerson(bill.owner),
             category: 'Bills & Utilities',
             date: buildBillDate(bill.month, bill.dueDay),
-            month: bill.month
+            month: bill.month,
+            createdAt: now
           };
 
           state.transactions = [billTx, ...(state.transactions || [])];
@@ -3190,16 +3247,20 @@
         const id = document.getElementById('commit-id').value;
         const existing = id ? (state.bills || []).find(x => String(x.id) === String(id)) : null;
 
+        const now = Date.now();
+        const billMonth = existing ? existing.month : prefs.selectedMonth;
+        const billDue = parseInt(document.getElementById('commit-due').value, 10) || 1;
         const billObj = {
-          id: id || `bill-${Date.now()}`,
-          month: existing ? existing.month : prefs.selectedMonth,
+          id: id || `bill-${now}`,
+          month: billMonth,
           title: document.getElementById('commit-title').value.trim(),
           amount: parseFloat(document.getElementById('commit-amount').value) || 0,
-          dueDay: parseInt(document.getElementById('commit-due').value, 10) || 1,
+          dueDay: billDue,
           owner: normalizePerson(document.getElementById('commit-owner').value),
           tenure: document.getElementById('commit-tenure').value.trim(),
           paid: existing ? !!existing.paid : false,
-          paidTxId: existing ? existing.paidTxId : null
+          paidTxId: existing ? existing.paidTxId : null,
+          createdAt: existing ? inferCreatedAt(existing, buildBillDate(billMonth, billDue)) : now
         };
 
         if (id) {
@@ -3265,8 +3326,9 @@
           showToast(`No new bills to copy from ${formatMonthLabel(prevMonth)}`);
           return;
         }
+        const now = Date.now();
         const cloned = toClone.map((b, idx) => ({
-          id: `bill-${Date.now()}-${idx}`,
+          id: `bill-${now}-${idx}`,
           month: prefs.selectedMonth,
           title: b.title,
           amount: Number(b.amount) || 0,
@@ -3274,7 +3336,8 @@
           owner: scope,
           tenure: b.tenure || '',
           paid: false,
-          paidTxId: null
+          paidTxId: null,
+          createdAt: now + idx
         }));
         state.bills = [...(state.bills || []), ...cloned];
         commitStateChange(`Copied ${cloned.length} bill(s) from ${formatMonthLabel(prevMonth)}`);
@@ -3323,14 +3386,17 @@
         const id = document.getElementById('sheet-item-id').value;
         const existing = id ? (state.balanceSheetItems || []).find(x => String(x.id) === String(id)) : null;
 
+        const now = Date.now();
+        const itemMonth = existing ? existing.month : prefs.selectedMonth;
         const itemObj = {
-          id: id || `bs-${Date.now()}`,
-          month: existing ? existing.month : prefs.selectedMonth,
+          id: id || `bs-${now}`,
+          month: itemMonth,
           scope: normalizePerson(document.getElementById('sheet-scope').value),
           type: currentSheetType,
           name: document.getElementById('sheet-name').value.trim(),
           category: document.getElementById('sheet-cat').value,
-          amount: parseFloat(document.getElementById('sheet-amount').value) || 0
+          amount: parseFloat(document.getElementById('sheet-amount').value) || 0,
+          createdAt: existing ? inferCreatedAt(existing, `${itemMonth}-01`) : now
         };
 
         if (id) {
@@ -3364,14 +3430,16 @@
           showToast(`No new sheet items in ${formatMonthLabel(prevMonth)}`);
           return;
         }
+        const now = Date.now();
         const cloned = toClone.map((i, idx) => ({
-          id: `bs-${Date.now()}-${idx}`,
+          id: `bs-${now}-${idx}`,
           month: prefs.selectedMonth,
           scope,
           type: i.type,
           name: i.name,
           category: i.category,
-          amount: Number(i.amount) || 0
+          amount: Number(i.amount) || 0,
+          createdAt: now + idx
         }));
         state.balanceSheetItems = [...(state.balanceSheetItems || []), ...cloned];
         commitStateChange(`Copied ${cloned.length} item(s) from ${formatMonthLabel(prevMonth)}`);

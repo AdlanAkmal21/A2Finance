@@ -1,4 +1,4 @@
-const CACHE_NAME = 'adrina-funds-v1';
+const CACHE_NAME = 'adrina-funds-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
