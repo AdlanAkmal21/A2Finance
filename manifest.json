@@ -1,6 +1,7 @@
 {
-  "name": "Adlan & Azfa’s Funds",
-  "short_name": "Adlan & Azfa",
+  "name": "A2Finance",
+  "short_name": "A2Finance",
+  "description": "Personal household finance and commitment tracker for Adlan & Azfa.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

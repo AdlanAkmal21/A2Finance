@@ -1,2 +1,2 @@
-# AdrinaFunds
-Adlan &amp; Azfarina's Funds
+# A2Finance
+Personal household finance and commitment PWA for Adlan & Azfa.

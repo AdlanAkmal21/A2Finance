@@ -7,11 +7,11 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Adlan & Azfa" />
+  <meta name="apple-mobile-web-app-title" content="A2Finance" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>Adlan &amp; Azfa’s Funds</title>
+  <title>A2Finance</title>
 
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1242,11 +1242,11 @@
               <ellipse cx="283" cy="260" rx="10" ry="5.5" fill="#ff2a93" opacity="0.65"/>
               <ellipse cx="356" cy="271" rx="10" ry="5.5" fill="#ff2a93" opacity="0.65"/>
               <path d="M308 253 Q318 265 328 254" fill="none" stroke="#1e1b18" stroke-width="7" stroke-linecap="round"/>
-              <text x="256" y="410" text-anchor="middle" font-family="'Comic Sans MS', 'Marker Felt', 'Inter', sans-serif" font-weight="800" font-size="66" fill="#1e1b18" letter-spacing="2">A&amp;A</text>
+              <text x="256" y="410" text-anchor="middle" font-family="'Comic Sans MS', 'Marker Felt', 'Inter', sans-serif" font-weight="800" font-size="52" fill="#1e1b18" letter-spacing="0.5">A2Finance</text>
             </svg>
           </div>
           <div class="brand-text">
-            <h1>Adlan &amp; Azfa’s Funds</h1>
+            <h1>A2Finance</h1>
             <div class="sync-pill">
               <span id="sync-dot" class="sync-dot"></span>
               <span id="sync-label">Synced</span>
@@ -1744,7 +1744,7 @@
       <!-- Private GitHub Vault Config -->
       <div class="settings-box">
         <h4>Private GitHub Vault Sync</h4>
-        <p>Syncs directly to your private <strong>adrina-vault</strong> repository. Your fine-grained token stays stored privately on this phone only.</p>
+        <p>Syncs directly to your private <strong>a2finance-vault</strong> repository. Your fine-grained token stays stored privately on this phone only.</p>
         <div class="form-row">
           <div class="form-group">
             <label for="gh-owner">GitHub Username</label>
@@ -1752,7 +1752,7 @@
           </div>
           <div class="form-group">
             <label for="gh-repo">Private Repo Name</label>
-            <input id="gh-repo" class="form-control" type="text" placeholder="adrina-vault" />
+            <input id="gh-repo" class="form-control" type="text" placeholder="a2finance-vault" />
           </div>
         </div>
         <div class="form-group">
@@ -1786,7 +1786,7 @@
               <ellipse cx="283" cy="260" rx="10" ry="5.5" fill="#ff2a93" opacity="0.65"/>
               <ellipse cx="356" cy="271" rx="10" ry="5.5" fill="#ff2a93" opacity="0.65"/>
               <path d="M308 253 Q318 265 328 254" fill="none" stroke="#1e1b18" stroke-width="7" stroke-linecap="round"/>
-              <text x="256" y="410" text-anchor="middle" font-family="'Comic Sans MS', 'Marker Felt', 'Inter', sans-serif" font-weight="800" font-size="66" fill="#1e1b18" letter-spacing="2">A&amp;A</text>
+              <text x="256" y="410" text-anchor="middle" font-family="'Comic Sans MS', 'Marker Felt', 'Inter', sans-serif" font-weight="800" font-size="52" fill="#1e1b18" letter-spacing="0.5">A2Finance</text>
             </svg>
           </div>
           <div>
@@ -1814,7 +1814,7 @@
     <div id="tour-spotlight" class="tour-spotlight"></div>
     <div id="tour-card" class="tour-card">
       <div id="tour-step-tag" class="tour-step-tag">Step 1 of 6</div>
-      <h4 id="tour-title">Welcome to Adlan &amp; Azfa’s Funds</h4>
+      <h4 id="tour-title">Welcome to A2Finance</h4>
       <p id="tour-desc">Let’s take a quick tour of your separate &amp; combined RM household ledgers.</p>
       <div class="tour-actions">
         <button id="tour-skip-btn" class="link-btn" type="button" style="color: var(--text-muted);">Skip</button>
@@ -1828,9 +1828,9 @@
 
   <script>
     (() => {
-      const STORAGE_KEY = 'adrina_local_snapshot_v3';
-      const LEGACY_KEYS = ['adrina_local_snapshot_v2', 'adrina_local_snapshot_v1'];
-      const PREFS_KEY = 'adrina_device_prefs_v3';
+      const STORAGE_KEY = 'a2finance_snapshot_v1';
+      const LEGACY_KEYS = ['adrina_local_snapshot_v3', 'adrina_local_snapshot_v2', 'adrina_local_snapshot_v1'];
+      const PREFS_KEY = 'a2finance_prefs_v1';
 
       function getCurrentMonthISO() {
         const now = new Date();
@@ -1844,7 +1844,7 @@
         activeLedger: 'Combined',
         dark: false,
         ghOwner: 'adlanakmal21',
-        ghRepo: 'adrina-vault',
+        ghRepo: 'a2finance-vault',
         ghToken: '',
         selectedMonth: currentMonthISO
       };
@@ -2121,12 +2121,19 @@
 
       function loadPrefs() {
         try {
-          const raw = localStorage.getItem(PREFS_KEY) || localStorage.getItem('adrina_device_prefs_v2');
-          const parsed = raw ? { ...defaultPrefs, ...JSON.parse(raw) } : { ...defaultPrefs };
+          const currentRaw = localStorage.getItem(PREFS_KEY);
+          const legacyRaw = currentRaw || localStorage.getItem('adrina_device_prefs_v3') || localStorage.getItem('adrina_device_prefs_v2');
+          const parsed = legacyRaw ? { ...defaultPrefs, ...JSON.parse(legacyRaw) } : { ...defaultPrefs };
           parsed.profile = normalizePerson(parsed.profile);
           parsed.activeLedger = normalizeLedger(parsed.activeLedger);
+          if (!parsed.ghRepo || parsed.ghRepo === 'adrina-vault') {
+            parsed.ghRepo = 'a2finance-vault';
+          }
           if (!/^\d{4}-\d{2}$/.test(parsed.selectedMonth || '')) {
             parsed.selectedMonth = currentMonthISO;
+          }
+          if (!currentRaw && legacyRaw) {
+            localStorage.setItem(PREFS_KEY, JSON.stringify(parsed));
           }
           return parsed;
         } catch {
@@ -2137,10 +2144,12 @@
       function loadInitialState(selectedMonth) {
         try {
           let rawStr = localStorage.getItem(STORAGE_KEY);
+          let migratedFromLegacy = false;
           if (!rawStr) {
             for (const k of LEGACY_KEYS) {
               if (localStorage.getItem(k)) {
                 rawStr = localStorage.getItem(k);
+                migratedFromLegacy = true;
                 break;
               }
             }
@@ -2150,7 +2159,7 @@
             JSON.parse(rawStr),
             selectedMonth
           );
-          if (cleanedCount > 0) {
+          if (cleanedCount > 0 || migratedFromLegacy) {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanState));
           }
           return cleanState;
@@ -2848,7 +2857,7 @@
           if (pushAfterPull) {
             const contentB64 = encodeUTF8Base64(JSON.stringify(state, null, 2));
             const body = {
-              message: `Sync Adlan & Azfa funds (${new Date().toISOString()})`,
+              message: `Sync A2Finance (${new Date().toISOString()})`,
               content: contentB64
             };
             if (vaultSha) body.sha = vaultSha;
@@ -3500,7 +3509,7 @@
       // Settings Modal & Repair Duplicate Bill Deductions
       document.getElementById('settings-open-btn').addEventListener('click', () => {
         document.getElementById('gh-owner').value = prefs.ghOwner || 'adlanakmal21';
-        document.getElementById('gh-repo').value = prefs.ghRepo || 'adrina-vault';
+        document.getElementById('gh-repo').value = prefs.ghRepo || 'a2finance-vault';
         document.getElementById('gh-token').value = prefs.ghToken || '';
         openModal('settings-modal');
       });
@@ -3549,7 +3558,7 @@
           <ellipse cx="283" cy="260" rx="9" ry="5" fill="#ff2a93" opacity="0.65"/>
           <ellipse cx="356" cy="271" rx="9" ry="5" fill="#ff2a93" opacity="0.65"/>
           <path d="M308 253 Q318 265 328 254" fill="none" stroke="#1e1b18" stroke-width="5.5" stroke-linecap="round"/>
-          <text x="256" y="406" text-anchor="middle" font-family="'Comic Sans MS', 'Marker Felt', 'Inter', sans-serif" font-weight="800" font-size="60" fill="#1e1b18" letter-spacing="2">A&amp;A</text>
+          <text x="256" y="406" text-anchor="middle" font-family="'Comic Sans MS', 'Marker Felt', 'Inter', sans-serif" font-weight="800" font-size="52" fill="#1e1b18" letter-spacing="0.5">A2Finance</text>
         </svg>`;
 
         const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -3599,7 +3608,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `adrina-funds-${prefs.selectedMonth}.csv`;
+        a.download = `a2finance-${prefs.selectedMonth}.csv`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -3612,7 +3621,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'adrina-vault-backup.json';
+        a.download = 'a2finance-backup.json';
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -3650,7 +3659,7 @@
         {
           target: '#settings-open-btn',
           title: '6. Private GitHub Vault & Icon Setup',
-          desc: 'Connect your private adrina-vault repo once here, toggle dark mode, repair duplicate deductions, or download the cute A&A icons.'
+          desc: 'Connect your private a2finance-vault repo once here, toggle dark mode, repair duplicate deductions, or download the cute A2Finance icons.'
         }
       ];
 
