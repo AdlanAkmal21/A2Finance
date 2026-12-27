@@ -504,6 +504,34 @@
     #bank-detail-modal, #food-pot-modal { z-index: 82; }
     #settings-modal, #reminders-modal, #payday-modal, #settle-modal { z-index: 86; }
     #bill-modal, #pay-bill-modal, #bank-modal, #fix-bal-modal { z-index: 92; }
+    #guide-modal { z-index: 90; }
+    .guide-intro { font-size: 11.5px; color: var(--muted); margin: -4px 0 12px; line-height: 1.45; }
+    .guide-list { display: flex; flex-direction: column; gap: 8px; }
+    .guide-item {
+      background: var(--card-subtle); border: 1px solid var(--border);
+      border-radius: 14px; overflow: hidden;
+    }
+    .guide-item summary {
+      list-style: none; cursor: pointer; display: flex; align-items: center;
+      justify-content: space-between; gap: 10px; padding: 11px 13px;
+      font-size: 13px; font-weight: 800; color: var(--text); user-select: none;
+    }
+    .guide-item summary::-webkit-details-marker { display: none; }
+    .guide-item summary::after {
+      content: '▾'; font-size: 13px; color: var(--muted);
+      transition: transform 0.18s ease; flex-shrink: 0;
+    }
+    .guide-item[open] summary::after { transform: rotate(180deg); color: var(--accent); }
+    .guide-item[open] summary { border-bottom: 1px solid var(--border); }
+    .guide-body {
+      padding: 10px 13px 12px; font-size: 12px; color: var(--text-2); line-height: 1.5;
+    }
+    .guide-body ul { margin: 0; padding-left: 17px; display: flex; flex-direction: column; gap: 5px; }
+    .guide-body li strong { color: var(--text); }
+    .guide-body code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+      background: var(--accent-soft); color: var(--accent); padding: 1px 5px; border-radius: 6px;
+    }
     #tx-modal { z-index: 95; }
     .modal-sheet {
       width: 100%; max-width: 480px; max-height: 92dvh; overflow-y: auto;
@@ -1308,6 +1336,13 @@
       </div>
       <div class="setting-row">
         <div>
+          <strong>Quick Guide</strong>
+          <small>Short cheat sheet for Adlan &amp; Azfa.</small>
+        </div>
+        <button type="button" id="set-open-guide-btn" class="btn btn-soft btn-sm">Open</button>
+      </div>
+      <div class="setting-row">
+        <div>
           <strong>Dark Mode</strong>
           <small>Switch between warm cream and deep navy.</small>
         </div>
@@ -1356,6 +1391,92 @@
       <div class="btn-row" style="margin-top:8px;">
         <button type="button" id="set-reset-btn" class="btn btn-danger btn-sm">Reset 2027 Vault to Blank</button>
       </div>
+    </div>
+  </div>
+
+  <!-- QUICK GUIDE MODAL -->
+  <div id="guide-modal" class="modal-overlay hidden" data-close-bg="guide-modal">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <h3>Quick Guide</h3>
+        <button type="button" class="modal-close" data-close-modal="guide-modal">✕</button>
+      </div>
+      <p class="guide-intro">Tap any section below to expand. Everything stays synced privately in <code>data-2027.json</code> — your 2026 <code>data.json</code> is never touched.</p>
+      <div class="guide-list">
+        <details class="guide-item" open>
+          <summary>🚀 Day 1 Setup (Each Phone)</summary>
+          <div class="guide-body">
+            <ul>
+              <li>Sign in with your own passcode: <strong>Adlan</strong> (blue) or <strong>Azfa</strong> (pink).</li>
+              <li>On <strong>Home → My Banks</strong>, tap <strong>Add All 3</strong> to add Bank Islam, Maybank &amp; MAE presets.</li>
+              <li>Tap any bank card → <strong>Fix Balance</strong> to match your real bank app balance.</li>
+            </ul>
+          </div>
+        </details>
+        <details class="guide-item">
+          <summary>💰 Monthly Payday Routine</summary>
+          <div class="guide-body">
+            <ul>
+              <li>Tap the <strong>Payday</strong> strip on Home to enter salary, actual date, and <strong>Counts for Month</strong> (handles early/late paydays).</li>
+              <li>Set <strong>Deposit Into</strong>, <strong>Move to Food Pot</strong>, <strong>Move to Work Food</strong>, and <strong>Work Food Bank</strong>.</li>
+              <li>Set <strong>Normal Payday Day</strong> (Adlan: 1, Azfa: 24) and tap <strong>Save Defaults</strong> once.</li>
+              <li>Tap <strong>Run Payday Now</strong> to deposit salary and log both transfers together.</li>
+            </ul>
+          </div>
+        </details>
+        <details class="guide-item">
+          <summary>➕ Daily Logging</summary>
+          <div class="guide-body">
+            <ul>
+              <li><strong>Spent:</strong> pick your bank, then <em>Just Me</em> (personal), <em>Split 50/50</em> (half to Between Us), <em>For Partner</em> (full payback), <em>♥ Treat</em> (no payback), or <em>🍲 Shared Pot</em> (auto-picked for Food Pot).</li>
+              <li><strong>Money In:</strong> refunds or extra income. Set <strong>Counts for Month</strong> if needed.</li>
+              <li><strong>Move Money:</strong> transfers between wallets or topping up Food Pot (not counted as spending).</li>
+            </ul>
+          </div>
+        </details>
+        <details class="guide-item">
+          <summary>🍲 Shared Food Pot</summary>
+          <div class="guide-body">
+            <ul>
+              <li>Tap the <strong>Food Pot</strong> card on Home (default RM 800; tap <strong>Target</strong> to change it).</li>
+              <li>Use <strong>+ Log Meal</strong> for shared meals/groceries, <strong>Top Up Pot</strong> to move funds in, and <strong>Fix Balance</strong> if a few RM drift.</li>
+            </ul>
+          </div>
+        </details>
+        <details class="guide-item">
+          <summary>🧾 Monthly Bills &amp; Safe to Spend</summary>
+          <div class="guide-body">
+            <ul>
+              <li>On <strong>Bills</strong>, tap <strong>+ Add Bill</strong> once — bills repeat automatically every month.</li>
+              <li>Tap <strong>Unpaid •</strong> → <strong>Confirm Paid &amp; Deduct Balance</strong> to update <strong>Safe to Spend</strong> (Balance − Unpaid Bills).</li>
+              <li>Paying a bill deducts the bank only (no auto 50/50 split). Log a <em>Split 50/50</em> / <em>For Partner</em> note or use <strong>Settle Up</strong> if fronting a shared bill.</li>
+              <li>Tap <strong>Paid ✓</strong> anytime to mark unpaid and refund the bank automatically.</li>
+            </ul>
+          </div>
+        </details>
+        <details class="guide-item">
+          <summary>💜 Between Us &amp; Settle Up</summary>
+          <div class="guide-body">
+            <ul>
+              <li>Switch the Home card between <strong>Household</strong> (combined + Food Pot) and <strong>My Banks</strong> (yours only).</li>
+              <li>Open <strong>Us</strong> for all wallets, Monthly Cash Flow, Shared &amp; Partner Logs, and who owes whom.</li>
+              <li>Tap <strong>Settle Up</strong> to pre-fill the payback amount; add optional <strong>From Bank</strong> / <strong>To Bank</strong> to keep balances exact.</li>
+            </ul>
+          </div>
+        </details>
+        <details class="guide-item">
+          <summary>🔎 History, Sync &amp; 9 PM Reminders</summary>
+          <div class="guide-body">
+            <ul>
+              <li>On <strong>History</strong>, filter by month (‹ ›), search, type pills, or bank chips. Tap any row to edit or delete.</li>
+              <li>The top-bar dot shows sync status. Use <strong>Settings</strong> to <strong>Sync</strong>, export JSON/CSV, import backup, or change passcode.</li>
+              <li>Tap the <strong>Bell icon</strong> for <strong>9:00 PM MYT</strong> nudges (zero RM amounts in notifications). On Samsung Galaxy phones, set Chrome / A2Finance → Battery → <em>Unrestricted</em>.</li>
+            </ul>
+          </div>
+        </details>
+      </div>
+      <button type="button" class="btn btn-primary btn-block" style="margin-top:14px;" data-close-modal="guide-modal">Got It</button>
     </div>
   </div>
 
@@ -2574,6 +2695,8 @@
     $('history-search').oninput = (e) => { histSearch = e.target.value; renderHistory(); };
     $('profile-pill-btn').onclick = () => openModal('settings-modal');
     $('open-settings-btn').onclick = () => openModal('settings-modal');
+    $('set-open-guide-btn').onclick = () => openModal('guide-modal');
+
     $('open-reminders-btn').onclick = () => { refreshRemindersUI(); openModal('reminders-modal'); };
 
     // Bank Detail Drawer actions
