@@ -240,12 +240,20 @@
     /* Payday Routine Strip */
     .payday-strip {
       background: var(--card); border: 1px solid var(--border);
-      border-radius: 18px; padding: 11px 13px; box-shadow: var(--shadow-sm);
-      display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px;
+      border-radius: 20px; padding: 12px 14px; box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px;
+      cursor: pointer;
     }
-    .payday-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .payday-label { font-size: 12.5px; font-weight: 800; display: flex; align-items: center; gap: 6px; min-width: 0; }
-    .payday-label span.sub { font-weight: 600; color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .payday-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .payday-lead { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .payday-ic {
+      width: 36px; height: 36px; border-radius: 11px; flex-shrink: 0;
+      background: var(--amber-soft); border: 1px solid rgba(217, 119, 6, 0.16);
+      display: grid; place-items: center; font-size: 18px; line-height: 1;
+    }
+    .payday-label-wrap { min-width: 0; }
+    .payday-label { font-size: 13.5px; font-weight: 800; letter-spacing: -0.015em; line-height: 1.18; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .payday-sub { font-size: 11.5px; font-weight: 700; color: var(--muted); line-height: 1.2; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .month-nav {
       display: inline-flex; align-items: center; gap: 2px;
       background: var(--card-subtle); border: 1px solid var(--border);
@@ -253,12 +261,22 @@
     }
     .month-nav button { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: var(--text-2); font-size: 14px; font-weight: 800; }
     .month-nav .m-text { font-size: 11px; font-weight: 800; padding: 0 5px; min-width: 58px; text-align: center; }
-    .payday-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .payday-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding-top: 9px; border-top: 1px solid var(--border);
+    }
+    .payday-chips { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; flex: 1; min-width: 0; }
     .p-chip {
       font-size: 10.5px; font-weight: 700; padding: 4px 8px; border-radius: 999px;
       background: var(--card-subtle); color: var(--text-2); border: 1px solid var(--border);
+      white-space: nowrap;
     }
-    .p-chip.cta { background: var(--accent-soft); color: var(--accent); border-color: transparent; font-weight: 800; margin-left: auto; }
+    .p-chip.muted { background: transparent; border-color: transparent; color: var(--muted); padding-left: 0; font-weight: 600; }
+    .payday-cta {
+      background: var(--accent-soft); color: var(--accent);
+      font-size: 11px; font-weight: 800; padding: 7px 11px; border-radius: 999px;
+      white-space: nowrap; flex-shrink: 0;
+    }
 
     /* Hero Balance Card */
     .hero-card {
@@ -651,7 +669,7 @@
         <div class="brand-icon"><img src="./icon-192.png?v=3" alt="A2Finance" /></div>
         <div>
           <div class="brand-name">A2<span class="accent">Finance</span></div>
-          <div class="brand-sub" id="brand-sub">2027 Reset</div>
+          <div class="brand-sub hidden" id="brand-sub"></div>
         </div>
       </div>
       <div class="header-actions">
@@ -682,10 +700,12 @@
     <main id="tab-home" class="tab-view">
       <div class="payday-strip" id="payday-strip">
         <div class="payday-top">
-          <div class="payday-label">
-            <span>💰</span>
-            <span id="payday-summary-main">Payday</span>
-            <span class="sub" id="payday-summary-sub"></span>
+          <div class="payday-lead">
+            <div class="payday-ic">💰</div>
+            <div class="payday-label-wrap">
+              <div class="payday-label" id="payday-summary-main">Payday</div>
+              <div class="payday-sub tabular" id="payday-summary-sub"></div>
+            </div>
           </div>
           <div class="month-nav" id="month-nav-home">
             <button type="button" data-month-dir="-1" aria-label="Previous month">‹</button>
@@ -693,7 +713,10 @@
             <button type="button" data-month-dir="1" aria-label="Next month">›</button>
           </div>
         </div>
-        <div class="payday-chips" id="payday-chips"></div>
+        <div class="payday-foot">
+          <div class="payday-chips" id="payday-chips"></div>
+          <button type="button" class="payday-cta" id="payday-start-btn">Start Payday →</button>
+        </div>
       </div>
 
       <section class="hero-card" aria-label="Balance overview">
@@ -1520,6 +1543,12 @@
     const sign = v < 0 ? '-' : '';
     return `${sign}RM ${Math.abs(v).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
+  const fmtRMCompact = (n) => {
+    const v = round2(n);
+    const whole = Math.abs(v - Math.round(v)) < 0.005;
+    const sign = v < 0 ? '-' : '';
+    return `${sign}RM ${Math.abs(v).toLocaleString('en-MY', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 })}`;
+  };
   const todayISO = () => {
     const d = new Date(Date.now() + (8 * 60 + new Date().getTimezoneOffset()) * 60000);
     return d.toISOString().slice(0, 10);
@@ -1815,10 +1844,11 @@
 
   // Domain selectors & math
   const getAccount = (id) => state.accounts.find((a) => a.id === id) || null;
+  const ownerSortRank = (owner) => owner === currentUser ? 0 : (owner === otherUser(currentUser) ? 1 : 2);
   const getActiveAccounts = (ownerFilter = null) =>
     state.accounts
       .filter((a) => !a.archived && (!ownerFilter || a.owner === ownerFilter))
-      .sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+      .sort((a, b) => ownerSortRank(a.owner) - ownerSortRank(b.owner) || (a.order ?? 99) - (b.order ?? 99));
 
   function getAccountBalance(id) {
     let bal = 0;
@@ -1860,7 +1890,11 @@
     const dt = $('set-dark-toggle');
     if (dt) dt.classList.toggle('on', dark);
     $('greet-text').textContent = `Hi, ${userName(currentUser)}!`;
-    $('brand-sub').textContent = isDemo ? 'Demo Preview' : '2027 Reset';
+    const bs = $('brand-sub');
+    if (bs) {
+      bs.textContent = isDemo ? 'Demo Preview' : '';
+      bs.classList.toggle('hidden', !isDemo);
+    }
     $('demo-banner').classList.toggle('hidden', !isDemo);
   }
 
@@ -1965,13 +1999,13 @@
     const [y, m] = ym.split('-').map(Number);
     const paydayLabel = `${pd.day} ${MONTH_NAMES[m - 1]}`;
     $('payday-summary-main').textContent = `Payday ${paydayLabel}`;
-    $('payday-summary-sub').textContent = pd.amount > 0 ? `• ${fmtRM(pd.amount)}` : '';
+    $('payday-summary-sub').textContent = pd.amount > 0 ? fmtRM(pd.amount) : 'Tap to set salary';
     const chips = [];
     const myUnpaidTotal = state.bills.filter((b) => (b.owner === currentUser || b.owner === 'shared') && !isBillPaid(b, ym)).reduce((s, b) => s + Number(b.amount || 0), 0);
-    if (myUnpaidTotal > 0) chips.push(`<span class="p-chip">Bills ${fmtRM(myUnpaidTotal)}</span>`);
-    if (pd.foodPotAmount > 0) chips.push(`<span class="p-chip">Food Pot ${fmtRM(pd.foodPotAmount)}</span>`);
-    if (pd.workFoodAmount > 0) chips.push(`<span class="p-chip">Work ${fmtRM(pd.workFoodAmount)}</span>`);
-    chips.push(`<span class="p-chip cta">Start Payday →</span>`);
+    if (myUnpaidTotal > 0) chips.push(`<span class="p-chip">Bills ${fmtRMCompact(myUnpaidTotal)}</span>`);
+    if (pd.foodPotAmount > 0) chips.push(`<span class="p-chip">Food Pot ${fmtRMCompact(pd.foodPotAmount)}</span>`);
+    if (pd.workFoodAmount > 0) chips.push(`<span class="p-chip">Work ${fmtRMCompact(pd.workFoodAmount)}</span>`);
+    if (!chips.length) chips.push(`<span class="p-chip muted">No splits set yet</span>`);
     $('payday-chips').innerHTML = chips.join('');
 
     // Hero balance
